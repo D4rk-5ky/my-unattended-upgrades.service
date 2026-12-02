@@ -84,8 +84,8 @@ class ConfigAndPayloadTests(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(handle.name) and os.unlink(handle.name))
         return handle.name
 
-    def test_project_version_is_0_0_2(self):
-        self.assertEqual(module.PROJECT_VERSION, "0.0.2")
+    def test_project_version_is_0_0_3(self):
+        self.assertEqual(module.PROJECT_VERSION, "0.0.3")
 
     def test_json_status_payload_matches_syncerate_shape(self):
         cfg = config_from_text(BASE_CONFIG)

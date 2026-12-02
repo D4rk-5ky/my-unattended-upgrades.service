@@ -1,10 +1,10 @@
 # my-unattended-upgrades
 
-Current project version: **0.0.2**
+Current project version: **0.0.3**
 
 `my-unattended-upgrades` runs Debian/Ubuntu unattended upgrades under a custom systemd service, reports the result as Syncerate-style MQTT JSON, can send email, and can optionally shut down or reboot after a successful run.
 
-Version 0.0.2 uses **one MQTT format only**. The old event/message format is removed. Every MQTT publish from this app is a non-retained QoS-0 JSON result intended for Home Assistant sequencing.
+Version 0.0.3 uses **one MQTT format only**. The old event/message format is removed. Every MQTT publish from this app is a non-retained QoS-0 JSON result intended for Home Assistant sequencing.
 
 ## Safety
 
@@ -18,7 +18,7 @@ Keep MQTT and SMTP passwords out of source control. Prefer `password_env` plus t
 
 ## Requirements
 
-Install the core packages:
+For running the Python source, install the core packages:
 
 ```bash
 sudo apt update
@@ -37,16 +37,22 @@ For manual MQTT inspection/testing:
 sudo apt install mosquitto-clients
 ```
 
+The prebuilt Linux executable bundles Python and paho-mqtt; it still needs the target system's `unattended-upgrades`, systemd, CA certificates for SMTP TLS, and optional Postfix/sendmail. See [BUILDING.md](BUILDING.md) for platform requirements, a Python 3 venv build, checksums, and safe testing.
+
 ## Project files
 
 ```text
-my-unattended-upgrades.service-0.0.2/
+my-unattended-upgrades.service-0.0.3/
 ├── README.md
 ├── VERSIONING.md
 ├── commented_code_map.md
 ├── mqtt-power-action.py
+├── dependencies.txt
+├── BUILDING.md
+├── binaries/linux-x86_64/  # executable, checksum and build metadata
 ├── ha-automation-blueprint.yaml
 ├── ha-automation-json-status.yaml
+├── Weekly Update - With My Unattended Upgrades (Parallel)
 ├── configs/
 │   ├── example-config-postfix.cfg
 │   └── example-config-smtp.cfg
@@ -56,16 +62,51 @@ my-unattended-upgrades.service-0.0.2/
 │   ├── my-unattended-upgrades.service
 │   └── my-unattended-upgrades.timer
 └── tests/
-    └── test_mqtt_power_action.py
+    ├── test_mqtt_power_action.py
+    ├── test_frozen_support.py
+    └── test_executable.py
 ```
+
+## Build an executable in a Python 3 venv
+
+The complete instructions are in [BUILDING.md](BUILDING.md). From the repository root:
+
+```bash
+sudo apt install python3 python3-venv binutils
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r dependencies.txt
+python -m pip check
+python -m PyInstaller --clean --noconfirm --onefile --noupx --strip \
+  --name mqtt-power-action --distpath dist --workpath build/pyinstaller \
+  --specpath build --hidden-import paho.mqtt.client --copy-metadata paho-mqtt \
+  mqtt-power-action.py
+./dist/mqtt-power-action --help
+./dist/mqtt-power-action --version
+deactivate
+```
+
+`.venv/`, `build/`, `dist/`, generated spec files, and Python caches are ignored. Only the tested distributable is copied into `binaries/` for publication.
 
 ## Install the helper
 
-Copy the Python program and make it executable:
+Choose the Python source or the prebuilt executable. Both accept the same flags and work with the existing service path.
+
+For the Python source:
 
 ```bash
 sudo install -m 0755 mqtt-power-action.py /usr/local/bin/mqtt-power-action.py
 ```
+
+For the prebuilt Linux x86_64 executable, first check its platform requirements in `BUILDING.md`, then:
+
+```bash
+(cd binaries/linux-x86_64 && sha256sum -c SHA256SUMS)
+sudo install -m 0755 binaries/linux-x86_64/mqtt-power-action /usr/local/bin/mqtt-power-action.py
+/usr/local/bin/mqtt-power-action.py --version
+```
+
+The installed name retains `.py` to preserve existing systemd callers; Linux still runs it as a native executable. For a local build, use `dist/mqtt-power-action` as the install source instead.
 
 Choose one example config, copy it to `/etc`, edit it, and protect it because it may contain credentials:
 
@@ -99,14 +140,16 @@ GMAIL_APP_PASSWORD=your-app-password
 
 ## CLI
 
-The helper intentionally has only one application option:
+The helper supports:
 
 ```text
 -c FILE, --config FILE
-    Required. Path to the INI configuration file.
+    Required for normal execution. Path to the INI configuration file.
+--version
+    Print the application version and exit without reading a config.
 ```
 
-Argparse also supplies standard `-h` / `--help`.
+Argparse also supplies standard `-h` / `--help`. Both informational flags exit before notification or power actions.
 
 Manual config/help check:
 
@@ -344,3 +387,27 @@ If systemd is available, verify the unit structure:
 ```bash
 systemd-analyze verify systemd/my-unattended-upgrades.service systemd/my-unattended-upgrades.timer
 ```
+
+
+## ⚠️ Disclaimer / Liability
+
+**Use this script at your own risk.**
+
+The author takes **no responsibility or liability** for any data loss, service disruption, misconfiguration, service outage, missed backups, credential exposure, or other damage that may occur from using this script.
+
+Before running it in production, you **must**:
+
+- Read the entire source code
+- Understand exactly what it does (and what it does *not* do)
+- Review and adapt it to your own environment
+- Test it carefully in a non‑production setup
+
+By using this script, **you accept full responsibility** for its effects.
+
+⚠️ AI-assisted / vibe-coded experimental software. Use at your own risk.
+
+## Disclaimer
+
+This project is AI-assisted / vibe-coded software created as a hobby project. It has not been professionally audited and may contain bugs, unsafe behavior, data-loss issues, security problems, or incorrect assumptions.
+
+You are responsible for reviewing the code, testing it in a safe environment, making backups, and understanding what it does before using it on real data. The author is not responsible for damage, data loss, broken systems, security issues, or other problems caused by using this software.

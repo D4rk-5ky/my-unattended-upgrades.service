@@ -2,6 +2,17 @@
 
 The project uses semantic-style incremental versions where each created release increments by exactly `0.0.1`. Rollover is `0.0.99 -> 0.1.0`, never `0.0.100`.
 
+## 0.0.3
+
+- Added pinned runtime/build dependencies in `dependencies.txt` and Python 3 venv/PyInstaller instructions in `BUILDING.md` and the README.
+- Added a tested Linux x86_64 single-file executable with SHA-256 checksum and build provenance under `binaries/`.
+- Added `--version` to the source and frozen executable without requiring a config or performing external work.
+- Restore the host library search path for systemctl/sendmail subprocesses in Linux PyInstaller builds; normal source execution inherits its environment unchanged.
+- Added tests for informational CLI behavior and frozen subprocess environment handling; retained all existing MQTT/mail/power safety behavior.
+- Ignore virtual environments, build/dist directories, generated spec files, bytecode, local configs/secrets, and logs; keep both complete example configs tracked.
+- Updated the README, config version comments, and code map, and restored the requested liability/AI-assisted disclaimer.
+- No installation-path migration: the executable can use the existing `/usr/local/bin/mqtt-power-action.py` service path.
+
 ## 0.0.2
 
 - Removed the old MQTT power/event payload format completely.

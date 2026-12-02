@@ -15,7 +15,7 @@ import threading
 import time
 from email.message import EmailMessage
 
-PROJECT_VERSION = "0.0.2"
+PROJECT_VERSION = "0.0.3"
 STATUS_JOB_NAME = "my-unattended-upgrades"
 STATUS_STDERR_LIMIT = 4000
 DEPRECATED_MQTT_OPTIONS = (
@@ -454,6 +454,19 @@ Details:
     return msg
 
 
+def system_command_env():
+    """Restore the host library search path for subprocesses in a Linux frozen build."""
+    if not getattr(sys, "frozen", False) or not sys.platform.startswith("linux"):
+        return None
+    env = os.environ.copy()
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original is None:
+        env.pop("LD_LIBRARY_PATH", None)
+    else:
+        env["LD_LIBRARY_PATH"] = original
+    return env
+
+
 def send_mail_sendmail(config, msg: EmailMessage, mail_type: str) -> bool:
     """Send an EmailMessage through local sendmail/Postfix."""
     sendmail_path = get_str(config, "sendmail", "path", default="")
@@ -468,6 +481,7 @@ def send_mail_sendmail(config, msg: EmailMessage, mail_type: str) -> bool:
             input=msg.as_bytes(),
             check=True,
             capture_output=True,
+            env=system_command_env(),
         )
         print(f"{mail_type.capitalize()} mail sent using sendmail.")
         return True
@@ -561,7 +575,7 @@ def run_power_action(config):
         return
 
     print(f"Running: {' '.join(command)}")
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True, env=system_command_env())
 
 
 def systemd_failure_exit_code() -> int:
@@ -624,12 +638,18 @@ def handle_systemd_stop_post(config) -> bool:
 
 
 def parse_args(argv=None):
-    """Parse the only application option: the required config-file path."""
+    """Parse config, help, and version options without external actions."""
     parser = argparse.ArgumentParser(
         description=(
             "Publish Syncerate-style MQTT JSON status after unattended-upgrades, "
             "optionally send mail, and optionally shut down or reboot."
         )
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"my-unattended-upgrades {PROJECT_VERSION}",
+        help="Show the application version and exit without loading a config.",
     )
     parser.add_argument(
         "-c",

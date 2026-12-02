@@ -1,6 +1,6 @@
 # Commented code map
 
-This file maps the current 0.0.2 code and shipped service commands to their purpose and safety role.
+This file maps the current 0.0.3 code and shipped service commands to their purpose and safety role.
 
 ## `mqtt-power-action.py`
 
@@ -132,6 +132,10 @@ Uses an explicitly configured sendmail binary when supplied, otherwise checks co
 
 Builds a success/failure `EmailMessage` containing host, configured power action, dry-run state, the single MQTT status topic (or MQTT-disabled marker), diagnostic details, and optional extra body text. It contains no old MQTT event/message fields.
 
+### `system_command_env()`
+
+For Linux PyInstaller builds, returns a copy of the environment with `LD_LIBRARY_PATH` restored from `LD_LIBRARY_PATH_ORIG` (or removed when there was no original). It removes the helper variable from the child copy. This prevents bundled libraries from overriding host libraries used by sendmail/systemctl. It does not modify the parent process or credentials. Source execution returns `None` for normal inheritance. Both external-command call sites use this helper.
+
 ### `send_mail_sendmail(config, msg, mail_type)`
 
 Runs the sendmail-compatible binary with `-t`, supplies the complete message on stdin, captures command failure details, and returns a boolean. It never decides whether a power action should continue; that remains in `main()`.
@@ -175,7 +179,7 @@ Detects the systemd `ExecStopPost` invocation through `SERVICE_RESULT`.
 
 ### `parse_args(argv=None)`
 
-Defines the CLI. The only application argument is required `-c/--config FILE`; argparse also supplies `-h/--help`.
+Defines `-c/--config FILE` for normal runs, `--version` for the project version, and `-h/--help`. Informational flags exit before config loading or external work.
 
 ### `main(argv=None)`
 
@@ -249,3 +253,15 @@ Neither Home Assistant example consumes the removed `event` field or old MQTT me
 ## Tests
 
 `tests/test_mqtt_power_action.py` stubs paho at import time and uses mocks/fake clients so the test suite does not need a real broker or mail server. It checks current versioning, exact JSON shape, rejection of old MQTT settings/placeholders, optional MQTT disabling, dry-run MQTT send/skip behavior, forced QoS-0/non-retained publication, dry-run mail send/skip behavior, mail-body cleanup, action-none sequencing, warning propagation, and systemd success/failure handling.
+
+
+## Build and distribution
+
+- `dependencies.txt` pins paho-mqtt, PyInstaller and its Linux build dependencies. Python standard-library modules are supplied by Python itself.
+- `BUILDING.md` documents `python3 -m venv`, activation, `pip install -r dependencies.txt`, `pip check`, PyInstaller, safe smoke tests, binary publication and installation. The `--onefile` build bundles Python/paho; `--strip` drops native debug symbols, `--noupx` avoids an external packer, `--hidden-import` ensures paho inclusion, and `--copy-metadata` includes its package metadata/license. `--distpath`, `--workpath`, and `--specpath` keep generated work separate from source.
+- `.gitignore` keeps local environments, temporary build outputs, caches and deployment secrets out of Git while allowing both config examples and reviewed `binaries/` outputs.
+- `binaries/linux-x86_64/mqtt-power-action` is the published native launcher/bundle; `SHA256SUMS` verifies its bytes and `build-info.json` records its version, source digest, dependency versions and platform limits without personal build paths.
+- The README's `install -m 0755` command installs either source or executable at the existing service path; `sha256sum -c` checks the binary before installation.
+- `tests/test_frozen_support.py` checks version output without config/work and validates source/frozen subprocess environments with mocked power/mail commands.
+
+- `tests/test_executable.py` adds five opt-in frozen-binary tests for help/version/config, dry-run power blocking, failure-only systemd handling, fake subprocesses, and real bundled paho against a loopback MQTT stub. Test helpers create disposable configs/commands and parse only local test MQTT packets.
