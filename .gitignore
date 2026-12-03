@@ -1,4 +1,23 @@
-*config*
+# Local Python environments and generated caches.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
-! example-config-postfix.cfg
-! example-config-smtp.cfg
+# Temporary PyInstaller work and generated spec files.
+build/
+dist/
+*.spec
+
+# Local secrets, deployment configuration and runtime output.
+.env
+.env.*
+*.env
+*.cfg
+!configs/example-config-postfix.cfg
+!configs/example-config-smtp.cfg
+*.log
+
+# Reviewed executables under binaries/ are intentionally versioned.

@@ -1,0 +1,37 @@
+{
+  "project_version": "0.0.3",
+  "built_on": "2026-12-02",
+  "target": "Linux x86_64 glibc",
+  "python": "3.12.16",
+  "python_distribution": "Astral python-build-standalone 20261201, x86_64-unknown-linux-gnu",
+  "pyinstaller": "6.22.3",
+  "paho_mqtt": "2.2.0",
+  "source_file": "mqtt-power-action.py",
+  "source_sha256": "2231fbed9ee8fe8b8ae1baf09fef00430908353b83094b5b6f3a5602bd13e371",
+  "dependencies_sha256": "7922ae1702552e0b79c6167697e69a088ef5d58546a3f44040e305b2c3080227",
+  "executable_sha256": "faa54a10210b949539bfcc211ce8b50f207f765800d0f8f7812144ee327b75df",
+  "executable_bytes": 10003904,
+  "maximum_required_glibc_symbol": "2.17",
+  "system_libraries": [
+    "glibc",
+    "zlib (libz.so.1)"
+  ],
+  "tested_host": "Linux x86_64, glibc 2.43",
+  "validation": {
+    "unit_tests_passed": 22,
+    "binary_tests_passed": 5,
+    "python_compile": "passed",
+    "shell_syntax": "passed",
+    "embedded_archive_scan": "308 entries; no original personal mailbox, selected host labels or personal build-home path found",
+    "actual_power_actions": "not performed; fake systemctl only",
+    "actual_mail_delivery": "not performed; fake sendmail only",
+    "mqtt": "loopback test broker only",
+    "older_distributions": "not independently tested"
+  },
+  "runtime_requirements": [
+    "systemd and unattended-upgrades for the update service",
+    "optional sendmail/Postfix or external SMTP server",
+    "system CA certificates for SMTP TLS",
+    "executable/symlink-capable temporary filesystem for the one-file bundle"
+  ]
+}
